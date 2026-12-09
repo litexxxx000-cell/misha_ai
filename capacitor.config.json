@@ -1,0 +1,6 @@
+{
+  "appId": "com.misha.companion",
+  "appName": "Misha",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
