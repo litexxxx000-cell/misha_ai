@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Misha</title>
+<style>
+ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;background:#221d30}
+ canvas{position:fixed;top:0;left:0}
+ [hidden]{display:none!important}
+ button,input,select{font:inherit;color:#fff;border:0;font-size:4.2vmin}
+ .glass,button{background:#ffffff1c;border:1px solid #ffffff22;border-radius:99px;backdrop-filter:blur(12px);padding:3vmin 4vmin}
+ #menuBtn{position:fixed;top:3vmin;left:3vmin;background:none;border:0;font-size:8vmin;padding:0 2vmin}
+ #capture{position:fixed;top:3vmin;right:3vmin}
+ #status{position:fixed;top:16vmin;left:4vmin;right:4vmin;font-size:3.6vmin;text-align:center}
+ #ui{position:fixed;left:0;right:0;bottom:0;padding:3vmin;display:flex;flex-direction:column;gap:3vmin}
+ .row{display:flex;gap:2.5vmin}
+ #tools button{flex:1;height:13vmin;padding:0;position:relative}
+ svg{width:6.5vmin;height:6.5vmin;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+ button.on{background:#ffffff55}
+ #react{position:fixed;right:2vmin;margin-top:-4vmin;background:#fff;color:#000;padding:0 1.5vmin;font-size:5vmin;z-index:1}
+ #text{flex:1;min-width:0;height:14vmin;padding:0 5vmin}
+ #send{background:#fff;color:#000;font-weight:600}
+ #log div{font-size:3.8vmin;margin-top:1.5vmin;padding:2vmin 3vmin;border-radius:4vmin;background:#0007;max-height:12vh;overflow:auto}
+ #log div.me{background:#6d4bb5cc;margin-left:20vw}
+ .sheet{position:fixed;left:0;right:0;bottom:0;max-height:70vh;overflow:auto;background:#1c1828f5;border-radius:6vmin 6vmin 0 0;padding:5vmin;display:flex;flex-direction:column;gap:3vmin;z-index:2}
+ .sheet input,.sheet select{background:#ffffff18;border-radius:3vmin;padding:3vmin}
+ option{color:#000}
+ #bar{display:flex;flex-wrap:wrap;gap:2vmin}
+ @media (orientation:landscape){#log{display:none}#ui{left:50%}}
+  #fx{position:fixed;pointer-events:none;z-index:0}
+  #fx svg{position:absolute;overflow:visible;fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+  #fx .drop{fill:#bfe9ffcc;stroke:#fff;stroke-width:1}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="fx" hidden>
+ <svg id="zig" viewBox="0 0 20 34"><path d="M10 1L4 14 15 14 6 33"/></svg>
+ <svg id="drop" class="drop" viewBox="0 0 12 18"><path class="drop" d="M6 1C6 1 1 8 1 12a5 5 0 0010 0C11 8 6 1 6 1z"/></svg>
+</div>
+<div id="status">Loading Misha…</div>
+<button id="menuBtn" aria-label="Menu">⋮</button>
+<button id="capture">⛶ Capture</button>
+<div id="ui">
+ <div id="log"></div>
+ <button id="react">🙂</button>
+ <div class="row" id="tools">
+  <button id="view" aria-label="View"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/></svg></button>
+  <button id="speaker" aria-label="Voice"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9c1.5 1.5 1.5 4.5 0 6"/></svg></button>
+  <button id="mic" aria-label="Mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+  <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="4 2.3"/></svg></button>
+ </div>
+ <div class="row"><input id="text" class="glass" placeholder="Ask Anything" maxlength="500"><button id="send">Send</button></div>
+</div>
+<div id="menu" class="sheet" hidden>
+ <div>Character</div><div class="row"><button data-char="zani">Zani</button><button data-char="chisa">Chisa</button></div><div>Animations</div>
+ <div id="bar"></div><button data-close>Close</button>
+</div>
+<div id="settings" class="sheet" hidden>
+ <input id="url" placeholder="Vercel address (https://….vercel.app)">
+ <input id="pass" type="password" placeholder="App password">
+ <select id="style"><option value="playful">Cute + Playful</option><option value="tsundere">Cute + Tsundere</option><option value="calm">Calm + Intelligent</option><option value="funny">Sarcastic + Funny</option></select>
+ <select id="lang"><option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="ja-JP">Japanese</option></select>
+ <label>Character size <input id="size" type="range" min="0.8" max="1.25" step="0.05" value="1"></label>
+ <label>Graphics <select id="quality"><option value="2">High</option><option value="1.5">Balanced</option><option value="1">Low</option></select></label>
+ <label>Single tap <select id="tap1"><option value="random">Random</option><option value="happy">Happy</option><option value="wave">Hello</option><option value="surprised">Surprised</option><option value="look">Cute</option><option value="none">No action</option></select></label>
+ <label>Double tap <select id="tap2"><option value="random">Random</option><option value="happy">Happy</option><option value="wave">Hello</option><option value="surprised">Surprised</option><option value="look">Cute</option><option value="none">No action</option></select></label>
+ <label>Triple tap <select id="tap3"><option value="random">Random</option><option value="happy">Happy</option><option value="wave">Hello</option><option value="surprised">Surprised</option><option value="look">Cute</option><option value="none">No action</option></select></label>
+ <label>Memory <select id="memory"><option value="on">On</option><option value="off">Off</option></select></label>
+ <div id="memories"></div>
+ <button id="forget">Delete all memories</button>
+ <label>Surprise eyes <input id="t_eyes" type="range" min="0" max="3" step="0.1"></label>
+ <label>Surprise mouth <input id="t_mouth" type="range" min="0" max="3" step="0.1"></label>
+ <label>Surprise shade <input id="t_shade" type="range" min="0" max="1" step="0.05"></label>
+ <button id="t_test">Test surprise</button>
+ <button data-close>Save</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+const status = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({ antialias: !location.search.includes('q=low'), alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, location.search.includes('q=low') ? 1.25 : location.search.includes('q=mid') ? 1.5 : 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+
+let height = 1.6;
+function resize() {
+  const full = typeof view !== 'undefined' && view === 'full';
+  const h = full ? Math.max(innerHeight - document.getElementById('ui').offsetHeight, innerHeight * 0.5) : innerHeight;
+  renderer.setSize(innerWidth, h);
+  camera.aspect = innerWidth / h;
+  camera.updateProjectionMatrix();
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const y = full ? height / 2 : height * 0.74;
+  const dist = full ? Math.max(height * 0.62 / half, height * 0.32 / (half * camera.aspect)) : height * 0.35 / half;
+  camera.position.set(0, y, dist);
+  camera.lookAt(0, y, 0);
+}
+addEventListener('resize', resize);
+
+const textures = new THREE.TextureLoader();
+let who = 'zani', view = 'close';
+try { who = localStorage.getItem('char') || who; } catch {}
+const CHAR = who === 'chisa'
+  ? { fbx: 'assets/model/Chisa_lite.fbx', tex: 'assets/model/Textures/T_R2T1QianXiaMd10011', gap: 0.16, brow: 0 }
+  : { fbx: 'assets/Zani/Fbx/Zani.fbx', tex: 'assets/Zani/Textures/T_R2T1ZanniMd10011', gap: 0.08, brow: 0, face: 'assets/zani_face.json' };
+const face = CHAR.face ? fetch(CHAR.face).then(r => r.json()).catch(() => null) : Promise.resolve(null);
+function addFace(mesh, data) {
+  if (!data) return;
+  const key = (x, y, z) => [x, y, z].map(v => Math.fround(v).toFixed(2)).join();
+  const ids = new Map(data.points.map((p, i) => [key(...p), i]));
+  const g = mesh.geometry, pos = g.attributes.position;
+  const at = Array.from({ length: pos.count }, (_, i) => ids.get(key(pos.getX(i), pos.getY(i), pos.getZ(i))));
+  g.morphAttributes.position = Object.entries(data.shapes).map(([name, list]) => {
+    const delta = new Map(list.map(([i, ...d]) => [i, d]));
+    const a = new Float32Array(pos.count * 3);
+    at.forEach((id, v) => { const d = delta.get(id); if (d) a.set(d, v * 3); });
+    const attr = new THREE.Float32BufferAttribute(a, 3);
+    attr.name = name;
+    return attr;
+  });
+  g.morphTargetsRelative = true;
+  mesh.updateMorphTargets();
+}
+const shade = { eyeL: { value: new THREE.Vector3() }, eyeR: { value: new THREE.Vector3(1, 0, 0) },
+  amount: { value: 0 }, reach: { value: 0.05 }, up: { value: new THREE.Vector3(0, 1, 0) } };
+function addShade(mat, skin) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uEyeL: shade.eyeL, uEyeR: shade.eyeR, uAmount: shade.amount, uReach: shade.reach,
+      uUp: shade.up, uSkin: { value: skin ? 1 : 0 }, uBrowDark: { value: CHAR.brow } });
+    sh.vertexShader = 'attribute float aBrow; varying float vBrow; varying vec3 vPosW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n vPosW = (modelMatrix * vec4(transformed, 1.0)).xyz; vBrow = aBrow;');
+    sh.fragmentShader = `varying float vBrow; varying vec3 vPosW; uniform vec3 uEyeL, uEyeR, uUp; uniform float uAmount, uReach, uSkin, uBrowDark;\n` +
+      sh.fragmentShader.replace('#include <dithering_fragment>', `
+        vec3 ab = uEyeR - uEyeL;
+        float t = clamp(dot(vPosW - uEyeL, ab) / dot(ab, ab), 0.0, 1.0);
+        vec3 o = vPosW - (uEyeL + ab * t);
+        float h = dot(o, uUp) / uReach;
+        float side = length(o - dot(o, uUp) * uUp) / uReach;
+        // upper half of the face is shaded, with a soft lower edge just under the eyes
+        float m = smoothstep(-0.5, -0.12, h) * (1.0 - smoothstep(1.6, 2.4, h)) * (1.0 - smoothstep(0.9, 1.5, side));
+        gl_FragColor.rgb *= 1.0 - uSkin * uAmount * m;
+        gl_FragColor.rgb *= 1.0 - uBrowDark * vBrow;
+        #include <dithering_fragment>`);
+  };
+}
+function material(name) {
+  const part = ['Bangs','Hair','Face','Up','Down','Alpha','Cloth','Eye'].find(p => name.endsWith(p));
+  const map = textures.load(`${CHAR.tex}${part}_D.png`,
+    undefined, undefined, () => status.textContent += `\nTexture missing: ${part}`);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // alpha in most of these textures is a game mask, so only "Alpha" is cut out
+  const mat = new THREE.MeshBasicMaterial({ name, map, side: THREE.DoubleSide,
+    alphaTest: part === 'Alpha' ? 0.3 : 0 });
+  addShade(mat, part === 'Face');
+  return mat;
+}
+
+const meshes = [];
+face.then(faceData => new FBXLoader().load(CHAR.fbx, model => {
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material)
+      ? o.material.map(m => material(m.name)) : material(o.material.name);
+    delete o.geometry.morphAttributes.normal; // saves memory, unused when unlit
+    o.frustumCulled = false;
+    addFace(o, faceData);
+    const lift = o.geometry.morphAttributes.position?.[o.morphTargetDictionary?.B_Up_Add];
+    if (lift) { // mark the eyebrow vertices, so they can be darkened
+      const mark = new Float32Array(lift.count);
+      for (let i = 0; i < lift.count; i++) mark[i] = Math.abs(lift.getX(i)) + Math.abs(lift.getY(i)) + Math.abs(lift.getZ(i)) > 1e-6 ? 1 : 0;
+      o.geometry.setAttribute('aBrow', new THREE.BufferAttribute(mark, 1));
+    }
+    meshes.push(o);
+  });
+  scene.add(model);
+  // measure the posed vertices; the default box is wrong for this rig
+  const measure = () => {
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const m of meshes) {
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 25) {
+        v.fromBufferAttribute(pos, i);
+        if (m.isSkinnedMesh) m.applyBoneTransform(i, v);
+        box.expandByPoint(v.applyMatrix4(m.matrixWorld));
+      }
+    }
+    return box;
+  };
+  // stand her up using the skeleton, so tails or hair cannot confuse it
+  const at = n => model.getObjectByName('Bip001' + n).getWorldPosition(new THREE.Vector3());
+  model.updateMatrixWorld(true);
+  const up = at('Head').sub(at('Pelvis')).normalize();
+  const side = at('LThigh').sub(at('RThigh'));
+  side.addScaledVector(up, -side.dot(up)).normalize();
+  const basis = new THREE.Matrix4().makeBasis(side, up, side.clone().cross(up));
+  model.quaternion.premultiply(new THREE.Quaternion().setFromRotationMatrix(basis).invert());
+  // size her by head height, not by the outline of the whole mesh
+  let box = measure();
+  const raw = at('Head').y - box.min.y;
+  model.scale.multiplyScalar(1.38 / raw);
+  box = measure();
+  const middle = at('Pelvis');
+  model.position.x -= middle.x;
+  model.position.z -= middle.z;
+  model.position.y -= box.min.y;
+
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.35, 40),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.002;
+  scene.add(shadow);
+  resize();
+  startAnimations(model).catch(e => status.textContent = `Animation did not load: ${e.message || e}`);
+  const count = Object.keys(meshes[0]?.morphTargetDictionary || {}).length;
+  status.textContent = '';
+}, e => {
+  if (e.total) status.textContent = `Loading Misha… ${Math.round(e.loaded / e.total * 100)}%`;
+}, err => status.textContent = `Model did not load: ${err.message || err}`));
+
+function setShape(name, value) {
+  for (const m of meshes) {
+    for (const [key, i] of Object.entries(m.morphTargetDictionary || {})) {
+      if (key === name || key.endsWith('.' + name)) m.morphTargetInfluences[i] = value;
+    }
+  }
+}
+
+let active = [];
+
+let animate = () => {};
+let talking = false, yaw = 0, dragX = null;
+const pivot = new THREE.Group();
+scene.add(pivot);
+renderer.domElement.style.touchAction = 'none';
+renderer.domElement.onpointerdown = e => dragX = e.clientX;
+addEventListener('pointerup', () => dragX = null);
+addEventListener('pointercancel', () => dragX = null);
+renderer.domElement.onpointermove = e => {
+  if (dragX === null) return;
+  yaw += (e.clientX - dragX) / innerWidth * 5;
+  dragX = e.clientX;
+};
+let playAnim = () => {};
+async function startAnimations(model) {
+  const loader = new FBXLoader();
+  // add new animations in assets/anim/list.json: "button name": "file name"
+  let files = Object.fromEntries(['idle', 'wave', 'talk', 'think', 'happy', 'angry', 'look',
+    'stretch', 'walk', 'pose1', 'pose2', 'surprised', ...(who === 'chisa' ? [] : ['kiss'])].map(n => [n, n]));
+  try {
+    const res = await fetch('assets/anim/list.json', { cache: 'no-store' });
+    if (res.ok) files = { ...files, ...await res.json() };
+  } catch { status.textContent = 'list.json has a typo, using default animations'; }
+  const loaded = {};
+  for (const [k, f] of Object.entries(files)) {
+    try { loaded[k] = await loader.loadAsync(`assets/anim/${f}.fbx`); }
+    catch (e) { if (k === 'idle') throw e; status.textContent = `Missing animation: ${f}.fbx`; continue; }
+    const button = document.createElement('button');
+    button.dataset.anim = k;
+    button.textContent = k[0].toUpperCase() + k.slice(1);
+    document.getElementById('bar').append(button);
+  }
+  const source = loaded.idle;
+  source.updateMatrixWorld(true);
+  model.updateMatrixWorld(true);
+
+  const pairs = [['Hips','Pelvis'],['Spine','Spine'],['Spine1','Spine1'],['Spine2','Spine2'],
+    ['Neck','Neck'],['Head','Head']];
+  for (const [side, s] of [['Left','L'], ['Right','R']]) {
+    pairs.push([`${side}Shoulder`,`${s}Clavicle`], [`${side}Arm`,`${s}UpperArm`,`${side}ForeArm`,`${s}Forearm`],
+      [`${side}ForeArm`,`${s}Forearm`,`${side}Hand`,`${s}Hand`],
+      [`${side}Hand`,`${s}Hand`,`${side}HandMiddle1`,`${s}Finger2`],
+      [`${side}UpLeg`,`${s}Thigh`,`${side}Leg`,`${s}Calf`], [`${side}Leg`,`${s}Calf`,`${side}Foot`,`${s}Foot`],
+      [`${side}Foot`,`${s}Foot`]);
+    ['Thumb','Index','Middle','Ring','Pinky'].forEach((n, i) => {
+      for (let j = 1; j <= 3; j++) {
+        const t = k => `${s}Finger${i}${k === 1 ? '' : k - 1}`;
+        pairs.push([`${side}Hand${n}${j}`, t(j), `${side}Hand${n}${j + 1}`, j < 3 ? t(j + 1) : null]);
+      }
+    });
+  }
+  const src = n => source.getObjectByName('mixamorig' + n);
+  const tgt = n => n && model.getObjectByName('Bip001' + n);
+  const wq = o => o.getWorldQuaternion(new THREE.Quaternion());
+  const wp = o => o.getWorldPosition(new THREE.Vector3());
+  const map = new Map();
+  for (const [a, b, aChild, bChild] of pairs) {
+    const from = src(a), to = tgt(b);
+    if (!from || !to) continue;
+    // turn the model's A-pose limbs to match Mixamo's T-pose
+    const align = new THREE.Quaternion();
+    const c1 = aChild && src(aChild), c2 = tgt(bChild);
+    if (c1 && c2) align.setFromUnitVectors(wp(c2).sub(wp(to)).normalize(), wp(c1).sub(wp(from)).normalize());
+    else if (a.endsWith('3')) align.copy(map.get(to.parent)?.align || align);
+    map.set(to, { from, align, base: align.clone().multiply(wq(to)), inv: wq(from).invert() });
+  }
+  const order = [];
+  model.traverse(o => { if (map.has(o)) order.push(o); });
+  const hips = src('Hips'), pelvis = tgt('Pelvis');
+  const hipsRest = wp(hips), pelvisRest = wp(pelvis), ratio = pelvisRest.y / hipsRest.y;
+
+  const mixer = new THREE.AnimationMixer(source);
+  const actions = {};
+  for (const k in loaded) {
+    const clip = loaded[k].animations[0];
+    if (!clip) continue;
+    if (clip.duration < 0.1) clip.duration = 3; // still poses are held for 3 s
+    actions[k] = mixer.clipAction(clip);
+  }
+  let current;
+  const play = k => {
+    const next = actions[k] || actions.idle;
+    express(k); // happy and angry also change her face
+    if (next === current) return;
+    next.reset().play();
+    if (!['idle', 'talk', 'think'].includes(k)) { next.setLoop(THREE.LoopOnce); next.clampWhenFinished = true; }
+    if (current) current.crossFadeTo(next, 0.35, false);
+    current = next;
+    talking = k === 'talk';
+  };
+  mixer.addEventListener('finished', e => { if (e.action === current) play('idle'); });
+  // now and then, while idle, she looks at her hand
+  const lookLater = () => setTimeout(() => {
+    if (current === actions.idle && actions.look) play('look');
+    lookLater();
+  }, 15000 + Math.random() * 15000);
+  lookLater();
+  document.querySelectorAll('button[data-anim]').forEach(b => b.onclick = () => play(b.dataset.anim));
+  playAnim = play;
+  play(actions.wave ? 'wave' : 'idle'); // welcome, then idle
+
+  const Z = new THREE.Vector3(0, 0, 1);
+  const armGap = () => CHAR.gap;
+  const cloth = location.search.includes('cloth=0') ? () => {} : createCloth(model);
+  const X = new THREE.Vector3(1, 0, 0);
+  const lean = (bone, axis, angle) => {
+    if (!bone) return;
+    const world = wq(bone).premultiply(new THREE.Quaternion().setFromAxisAngle(axis.clone().applyQuaternion(pivot.quaternion), angle));
+    bone.quaternion.copy(wq(bone.parent).invert().multiply(world));
+  };
+  const breathe = () => {
+    const b = (Math.sin(performance.now() / 1000 * Math.PI / 2) + 1) / 2; // one breath every 4 s
+    // slow weight shift so she never stands frozen
+    const t = performance.now() / 1000;
+    const sway = Math.sin(t * 0.7) * 0.03 + Math.sin(t * 0.31) * 0.015;
+    lean(tgt('Spine'), Z, sway);
+    lean(tgt('Neck'), Z, -sway * 0.7);
+    lean(tgt('Spine1'), new THREE.Vector3(0, 1, 0), Math.sin(t * 0.43) * 0.035);
+    lean(tgt('Spine1'), X, -0.025 * b);
+    lean(tgt('Spine2'), X, -0.02 * b);
+    lean(tgt('Neck'), X, 0.035 * b); // keeps the head steady
+    lean(tgt('LClavicle'), Z, 0.035 * b);
+    lean(tgt('RClavicle'), Z, -0.035 * b);
+  };
+  pivot.attach(model);
+  const headBone = tgt('Head'), neck = tgt('Neck');
+  const front = new THREE.Vector3(0, 0, 1).applyQuaternion(wq(headBone).invert());
+  const angles = v => [Math.atan2(v.x, v.z), Math.asin(THREE.MathUtils.clamp(v.y, -1, 1))];
+  const aim = (y, p) => new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+  const crown = new THREE.Vector3(0, 1, 0).applyQuaternion(wq(headBone).invert());
+  let weight = 0;
+  // find the pupils on the mesh, so effects sit exactly on the eyes
+  const faceMesh = meshes.find(m => m.morphTargetDictionary?.Pupil_Scale !== undefined);
+  const pupils = [];
+  if (faceMesh) {
+    const d = faceMesh.geometry.morphAttributes.position[faceMesh.morphTargetDictionary.Pupil_Scale];
+    for (let i = 0; i < d.count; i += 2) if (Math.abs(d.getX(i)) + Math.abs(d.getY(i)) + Math.abs(d.getZ(i)) > 1e-6) pupils.push(i);
+  }
+  const eyeSpot = () => {
+    if (!pupils.length) return null;
+    const v = new THREE.Vector3(), worlds = [], seen = pupils.map(i => {
+      v.fromBufferAttribute(faceMesh.geometry.attributes.position, i);
+      faceMesh.applyBoneTransform(i, v);
+      worlds.push(v.applyMatrix4(faceMesh.matrixWorld).clone());
+      return v.project(camera).clone();
+    });
+    const mid = seen.reduce((a, p) => a + p.x, 0) / seen.length;
+    const sides = [seen.filter(p => p.x < mid), seen.filter(p => p.x >= mid)];
+    if (sides.some(a => !a.length)) return null;
+    const mean3 = list => list.reduce((t, p) => t.add(p), new THREE.Vector3()).divideScalar(list.length);
+    return [0, 1].map(k => mean3(worlds.filter((_, i) => (seen[i].x >= mid) === (k === 1))));
+  };
+  const watch = dt => {
+    // leave the head alone while she looks at her hand, thinks or stretches
+    const busyHead = [actions.look, actions.think, actions.stretch].includes(current);
+    const to = camera.position.clone().sub(wp(headBone)).normalize();
+    let [wantY, wantP] = angles(to.applyQuaternion(pivot.quaternion.clone().invert()));
+    const behind = Math.abs(wantY) > 2; // turned away: face forward again
+    weight += ((busyHead || behind ? 0 : 1) - weight) * Math.min(1, dt * 4);
+    wantY = THREE.MathUtils.clamp(wantY, -1.1, 1.1);
+    wantP = THREE.MathUtils.clamp(wantP, -0.5, 0.5);
+    const target = aim(wantY, wantP).applyQuaternion(pivot.quaternion);
+    for (const [bone, share] of [[neck, 0.45], [headBone, 1]]) {
+      const now = front.clone().applyQuaternion(wq(headBone));
+      const turn = new THREE.Quaternion().setFromUnitVectors(now, target);
+      const part = new THREE.Quaternion().slerp(turn, share * weight);
+      bone.quaternion.copy(wq(bone.parent).invert().multiply(part.multiply(wq(bone))));
+    }
+    // remove most of the sideways head tilt from the clips
+    const ahead = front.clone().applyQuaternion(wq(headBone));
+    const flat = v => v.addScaledVector(ahead, -v.dot(ahead)).normalize();
+    const lean = new THREE.Quaternion().setFromUnitVectors(
+      flat(crown.clone().applyQuaternion(wq(headBone))), flat(new THREE.Vector3(0, 1, 0)));
+    const fix = new THREE.Quaternion().slerp(lean, 0.8 * weight);
+    headBone.quaternion.copy(wq(headBone.parent).invert().multiply(fix.multiply(wq(headBone))));
+  };
+  let wasPlaying, kiss = { near: {}, sent: true };
+  const clock = new THREE.Clock();
+  animate = () => {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    mixer.update(dt);
+    source.updateMatrixWorld(true);
+    const p = pelvisRest.clone();
+    p.y += (wp(hips).y - hipsRest.y) * ratio;
+    pivot.rotation.y = yaw;
+    pivot.updateMatrixWorld(true);
+    p.applyQuaternion(pivot.quaternion);
+    pelvis.position.copy(pelvis.parent.worldToLocal(p));
+    for (const bone of order) {
+      const m = map.get(bone);
+      const world = wq(m.from).multiply(m.inv).multiply(m.base);
+      const arm = bone.name.match(/^Bip001([LR])(UpperArm|Forearm|Hand|Finger)/);
+      // wide jacket: hold the arms a little away from the body
+      if (arm) world.premultiply(new THREE.Quaternion().setFromAxisAngle(Z, arm[1] === 'L' ? armGap() : -armGap()));
+      world.premultiply(pivot.quaternion);
+      bone.quaternion.copy(wq(bone.parent).invert().multiply(world));
+    }
+    breathe();
+    watch(dt);
+    cloth(dt);
+    // blown kiss: one heart leaves the hand that was near her mouth
+    if (current !== wasPlaying) { wasPlaying = current; kiss = { near: { L: 9, R: 9 }, sent: false }; }
+    if (current === actions.kiss && !kiss.sent && actions.kiss.time >= 2.3) {
+      // in the clip her left hand leaves her mouth and flies forward at about 2.3 s
+      const c = wp(tgt('LHand')).project(camera);
+      sendHeart((c.x * 0.5 + 0.5) * innerWidth, (-c.y * 0.5 + 0.5) * innerHeight);
+      kiss.sent = true;
+    }
+    // anime shock: soft dark shade over the upper half of the face
+    const shock = current === actions.surprised;
+    shade.amount.value += ((shock ? tune.shade : 0) - shade.amount.value) * Math.min(1, dt * 8);
+    $('fx').hidden = !shock;
+    if (shock) {
+      const at = (dx, dy) => wp(headBone).add(new THREE.Vector3(dx, dy, 0)).project(camera);
+      const px = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(wp(headBone))) * camera.zoom;
+      const put = (el, p, w, h) => {
+        el.style.left = (p.x * 0.5 + 0.5) * innerWidth - w / 2 + 'px';
+        el.style.left = Math.min(parseFloat(el.style.left), innerWidth - w - 8) + 'px';
+        el.style.top = (-p.y * 0.5 + 0.5) * innerHeight - h / 2 + 'px';
+        el.style.width = w + 'px';
+        el.style.height = h + 'px';
+      };
+      const eye = eyeSpot();
+      if (eye) {
+        shade.eyeL.value.copy(eye[0]);
+        shade.eyeR.value.copy(eye[1]);
+        shade.reach.value = eye[0].distanceTo(eye[1]) * 0.9;
+        shade.up.value.set(0, 1, 0).applyQuaternion(wq(headBone));
+      }
+      $('fx').hidden = false;
+      put($('zig'), at(0.085, 0.13), 0.045 * px, 0.08 * px);
+      put($('drop'), at(-0.095, 0.05), 0.03 * px, 0.045 * px);
+    }
+  };
+}
+
+// light spring physics for skirt, coat and hair, kept outside the body
+function createCloth(model) {
+  model.updateMatrixWorld(true);
+  const V = THREE.Vector3, Q = THREE.Quaternion;
+  const pos = o => new V().setFromMatrixPosition(o.matrixWorld);
+  const capsules = [['LThigh','LCalf',0.092], ['RThigh','RCalf',0.092], ['LCalf','LFoot',0.055],
+    ['RCalf','RFoot',0.055], ['Pelvis','Spine2',0.1], ['Spine2','Neck',0.095]]
+    .map(([a, b, r]) => ({ a: model.getObjectByName('Bip001' + a), b: model.getObjectByName('Bip001' + b),
+      r, line: new THREE.Line3() }))
+    .filter(c => c.a && c.b);
+  const refresh = () => capsules.forEach(c => c.line.set(pos(c.a), pos(c.b)));
+  refresh();
+  const near = new V();
+  const pelvis = model.getObjectByName('Bip001Pelvis');
+  const radius = p => { const c = pos(pelvis); return Math.hypot(p.x - c.x, p.z - c.z); };
+  const keepRadius = (p, r) => {
+    const c = pos(pelvis), now = Math.hypot(p.x - c.x, p.z - c.z) || 1e-6;
+    p.x = c.x + (p.x - c.x) * r / now;
+    p.z = c.z + (p.z - c.z) * r / now;
+  };
+  const bones = [];
+  model.traverse(b => {
+    const kind = b.name.match((location.search.includes('hair=0') ? /^Bone_(Skirt|Piao)/ : /^Bone_(Skirt|Piao|Hair)/))?.[1];
+    const child = kind && b.children.find(c => c.name.startsWith('Bone_'));
+    if (!child) return;
+    const tail = pos(child);
+    let onArm = false;
+    b.traverseAncestors(p => { if (/Arm|Clavicle|Hand/.test(p.name)) onArm = true; });
+    const coat = kind === 'Piao' && !onArm && tail.y < pos(pelvis).y + 0.08;
+    bones.push({ coat, skirt: kind === 'Skirt', r0: radius(tail), b, tail, prev: tail.clone(), rest: b.quaternion.clone(),
+      axis: child.position.clone().normalize(), len: tail.distanceTo(pos(b)),
+      stiff: kind === 'Hair' ? 0.9 : 1.4, hair: kind === 'Hair', phase: bones.length * 0.07,
+      // never push further out than the model's own resting shape
+      limits: capsules.map(c => Math.min(c.r, c.line.closestPointToPoint(tail, true, near).distanceTo(tail))) });
+  });
+  const head = new V(), scale = new V(), dir = new V(), next = new V(), out = new V();
+  const q = new Q(), pq = new Q(), turn = new Q();
+  return dt => {
+    model.updateMatrixWorld(true);
+    refresh();
+    for (const s of bones) {
+      s.b.quaternion.copy(s.rest);
+      s.b.updateWorldMatrix(false, false);
+      s.b.matrixWorld.decompose(head, q, scale);
+      dir.copy(s.axis).applyQuaternion(q);
+      next.copy(s.tail).sub(s.prev).multiplyScalar(0.6).add(s.tail).addScaledVector(dir, s.stiff * dt);
+      // soft breeze so hair and coat keep moving while she stands still
+      const wind = Math.sin(performance.now() * 0.0016 + s.phase) * (s.hair ? 0.035 : 0.015);
+      next.x += wind * dt;
+      next.z += wind * 0.5 * dt;
+      if (s.hair) next.y -= 0.1 * dt;
+      next.sub(head).setLength(s.len).add(head);
+      // limit how far a strand or panel can swing from its resting direction
+      out.copy(next).sub(head).normalize();
+      const swing = dir.angleTo(out), max = s.hair ? 0.5 : 0.3;
+      if (swing > max) next.copy(out.lerp(dir, 1 - max / swing).setLength(s.len)).add(head);
+      if (s.skirt && radius(next) > s.r0) keepRadius(next, s.r0);
+      capsules.forEach((c, i) => {
+        c.line.closestPointToPoint(next, true, near);
+        out.copy(next).sub(near);
+        if (out.length() < s.limits[i]) next.copy(out.setLength(s.limits[i])).add(near);
+      });
+      const lift = s.r0 - 0.01;
+      if (s.coat && radius(next) < lift) keepRadius(next, lift);
+      next.sub(head).setLength(s.len).add(head);
+      s.prev.copy(s.tail);
+      s.tail.copy(next);
+      turn.setFromUnitVectors(dir, out.copy(next).sub(head).normalize());
+      s.b.parent.matrixWorld.decompose(head, pq, scale);
+      s.b.quaternion.copy(pq.invert().multiply(turn).multiply(q));
+      s.b.updateWorldMatrix(false, false);
+    }
+  };
+}
+
+let last = 0, frames = 0, since = 0;
+const $ = id => document.getElementById(id);
+function sendHeart(x, y) {
+  const el = document.createElement('div');
+  el.innerHTML = '<svg viewBox="0 0 24 22" width="100%" height="100%"><path d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0112 4a5.5 5.5 0 0111 2.5C23 11 19 15 12 21z" fill="#ff5f9e" stroke="#fff" stroke-width="1.5"/></svg>';
+  Object.assign(el.style, { position: 'fixed', left: x + 'px', top: y + 'px', width: '12vmin', height: '11vmin', pointerEvents: 'none', zIndex: 1 });
+  document.body.append(el);
+  el.animate([
+    { transform: 'translate(-50%,-50%) scale(0.3)', opacity: 0 },
+    { transform: 'translate(-50%,-90%) scale(1)', opacity: 1, offset: 0.25 },
+    { transform: `translate(-50%,-50%) translate(${(innerWidth / 2 - x) * 0.5}px,-${innerHeight * 0.18}px) scale(2.4)`, opacity: 0 }
+  ], { duration: 1500, easing: 'ease-out' }).onfinish = () => el.remove();
+}
+const store = {
+  get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
+};
+const faces = { happy: ['E_Smile_L','E_Smile_R','M_Smile_L','M_Smile_R'], sad: ['E_Sad','B_Sad'],
+  angry: ['E_Anger','B_Anger','M_Anger'], surprised: ['E_Stare','Pupil_Scale','B_Up_Add','B_Sad','Aa','O'], kiss: ['E_Smile_L','M_Smile_L','M_Smile_R'] };
+// shapes may go past 1: each face shape moves only a few millimetres
+const tune = { eyes: 2.8, mouth: 0.8, shade: 0.5 };
+for (const k in tune) { const v = parseFloat((() => { try { return localStorage.getItem('tune5_' + k); } catch { return null; } })()); if (v >= 0) tune[k] = v; }
+const level = n => ({ E_Stare: tune.eyes, Pupil_Scale: tune.eyes * 0.3, B_Up_Add: 0.8, B_Sad: 0.4,
+  Aa: 0.8 * tune.mouth, O: 1.5 * tune.mouth, M_Trapezoid: 0.6 * tune.mouth })[n] ?? 1;
+function express(emotion) {
+  active.forEach(n => setShape(n, 0));
+  active = faces[emotion] || [];
+  active.forEach(n => setShape(n, level(n)));
+}
+const messages = [];
+function showLog() {
+  $('log').replaceChildren(...messages.slice(-2).map(m => {
+    const d = document.createElement('div');
+    d.textContent = m.text;
+    if (m.me) d.className = 'me';
+    return d;
+  }));
+  resize();
+}
+const memories = () => { try { return JSON.parse(store.get('memories')) || []; } catch { return []; } };
+const memoryOn = () => store.get('memory') !== 'off';
+function saveMemories(list) {
+  store.set('memories', JSON.stringify(list));
+  showMemories();
+}
+function showMemories() {
+  $('memories').replaceChildren(...memories().map((text, i) => {
+    const row = document.createElement('div'), del = document.createElement('button');
+    row.className = 'row';
+    row.textContent = text;
+    del.textContent = '✕';
+    del.style.marginLeft = 'auto';
+    del.onclick = () => saveMemories(memories().filter((_, n) => n !== i));
+    row.append(del);
+    return row;
+  }));
+}
+$('memory').value = memoryOn() ? 'on' : 'off';
+$('memory').onchange = () => store.set('memory', $('memory').value);
+$('forget').onclick = () => saveMemories([]);
+showMemories();
+let busy = false, stopTimer;
+async function send() {
+  const text = $('text').value.trim();
+  if (!text || busy) return;
+  if (!navigator.onLine) { status.textContent = 'You are offline. Chat needs internet.'; return; }
+  if (!store.get('url')) { $('settings').hidden = false; return; }
+  busy = true;
+  status.textContent = 'Misha is thinking…';
+  messages.push({ me: true, text });
+  $('text').value = '';
+  showLog();
+  clearTimeout(stopTimer);
+  playAnim('think');
+  try {
+    const res = await fetch(store.get('url') + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App-Password': store.get('pass') },
+      body: JSON.stringify({ messages: messages.slice(-10), personality: store.get('style'),
+        memory: memoryOn() ? memories() : [] })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    messages.push({ me: false, text: data.reply });
+    if (memoryOn() && data.remember) {
+      saveMemories([...memories(), String(data.remember).slice(0, 200)].slice(-30));
+    }
+    status.textContent = '';
+    playAnim(['happy', 'angry', 'surprised'].includes(data.emotion) ? data.emotion : 'talk');
+    express(data.emotion);
+    talking = true;
+    if (voice && window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(data.reply);
+      u.lang = store.get('lang') || 'hi-IN';
+      u.onend = u.onerror = stop;
+      speechSynthesis.speak(u);
+    } else stopTimer = setTimeout(stop, Math.min(10000, 1200 + String(data.reply).length * 60));
+    $('send').textContent = 'Stop';
+  } catch (e) {
+    messages.pop();
+    $('text').value = text;
+    status.textContent = `Chat failed: ${e.message}`;
+    playAnim('idle');
+  }
+  busy = false;
+  showLog();
+}
+let voice = store.get('voice') !== 'off';
+function stop() {
+  clearTimeout(stopTimer);
+  window.speechSynthesis?.cancel();
+  talking = false;
+  playAnim('idle');
+  $('send').textContent = 'Send';
+}
+$('send').onclick = () => $('send').textContent === 'Stop' ? stop() : send();
+$('text').onkeydown = e => { if (e.key === 'Enter') { stop(); send(); } };
+$('view').onclick = () => { view = view === 'full' ? 'close' : 'full'; resize(); };
+const showVoice = () => $('speaker').classList.toggle('on', voice);
+showVoice();
+$('speaker').onclick = () => { voice = !voice; store.set('voice', voice ? 'on' : 'off'); showVoice(); if (!voice) stop(); };
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+let ear;
+$('mic').onclick = () => {
+  if (ear) return ear.stop();
+  if (!Speech) { status.textContent = 'Mic is not supported in this browser'; return; }
+  stop();
+  ear = new Speech();
+  ear.lang = store.get('lang') || 'hi-IN';
+  ear.onresult = e => { $('text').value = e.results[0][0].transcript; send(); };
+  ear.onerror = e => status.textContent = `Mic: ${e.error}`;
+  ear.onend = () => { ear = null; $('mic').classList.remove('on'); if (status.textContent === 'Listening…') status.textContent = ''; };
+  $('mic').classList.add('on');
+  status.textContent = 'Listening…';
+  ear.start();
+};
+$('react').onclick = () => playAnim('happy');
+$('menuBtn').onclick = () => { $('settings').hidden = true; $('menu').hidden = false; };
+$('gear').onclick = () => { $('menu').hidden = true; $('settings').hidden = false; };
+for (const k of ['url', 'pass', 'style', 'lang']) {
+  $(k).value = store.get(k) || $(k).value;
+  $(k).onchange = () => store.set(k, $(k).value.trim().replace(/\/+$/, ''));
+}
+for (const k in tune) {
+  $('t_' + k).value = tune[k];
+  $('t_' + k).oninput = () => { tune[k] = Number($('t_' + k).value); store.set('tune5_' + k, tune[k]); };
+}
+$('t_test').onclick = () => { $('settings').hidden = true; playAnim('surprised'); };
+const defaults = { size: '1', quality: '2', tap1: 'happy', tap2: 'surprised', tap3: 'random' };
+const apply = () => {
+  camera.zoom = Number($('size').value);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Number($('quality').value)));
+  resize();
+};
+for (const k in defaults) {
+  $(k).value = store.get(k) || defaults[k];
+  $(k).oninput = () => { store.set(k, $(k).value); apply(); };
+}
+apply();
+function react(choice) {
+  if (busy || talking || choice === 'none') return;
+  const pool = ['happy', 'wave', 'surprised', 'look'];
+  if (choice === 'random') choice = pool[Math.floor(Math.random() * pool.length)];
+  playAnim(choice);
+}
+let taps = 0, tapTimer, startX = 0, startY = 0;
+renderer.domElement.addEventListener('pointerdown', e => { startX = e.clientX; startY = e.clientY; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) return; // that was a swipe
+  taps = Math.min(taps + 1, 3);
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { react($('tap' + taps).value); taps = 0; }, 350);
+});
+document.querySelectorAll('[data-char]').forEach(b => {
+  b.classList.toggle('on', b.dataset.char === who);
+  b.onclick = () => { store.set('char', b.dataset.char); location.reload(); };
+});
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.parentElement.hidden = true);
+// some browsers draw their toolbar over the page; keep the controls above it
+const lift = () => {
+  const v = window.visualViewport;
+  if (v) $('ui').style.bottom = Math.max(0, innerHeight - v.height - v.offsetTop) + 'px';
+};
+window.visualViewport?.addEventListener('resize', lift);
+lift();
+$('capture').onclick = () => {
+  renderer.render(scene, camera);
+  const c = document.createElement('canvas');
+  c.width = renderer.domElement.width;
+  c.height = renderer.domElement.height;
+  const x = c.getContext('2d');
+  x.fillStyle = '#221d30';
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(renderer.domElement, 0, 0);
+  const a = document.createElement('a');
+  a.download = `misha-${Date.now()}.png`;
+  a.href = c.toDataURL();
+  a.click();
+};
+resize();
+
+renderer.setAnimationLoop(t => {
+  if (t - last < 31) return; // cap near 30 fps to save CPU and battery
+  last = t;
+  animate();
+  const calm = !active.length;
+  if (active.includes('E_Stare')) setShape('E_Close', 0); // no blink while shocked
+  const soft = { M_Smile_L: talking ? 0.35 : 0.3, M_Smile_R: talking ? 0.35 : 0.3, B_Happy: 0.5, E_Stare: 0.2 };
+  for (const [n, v] of Object.entries(soft)) if (calm) setShape(n, v); else if (!active.includes(n)) setShape(n, 0);
+  // demo lips; real voice audio will drive these later
+  const vowel = ['A', 'I', 'U', 'E', 'O'][Math.floor(t / 170) % 5];
+  for (const v of ['A', 'I', 'U', 'E', 'O']) {
+    const held = active.includes(v) ? level(v) : 0;
+    setShape(v, talking && v === vowel ? Math.abs(Math.sin(t / 170 * Math.PI)) * 0.7 : held);
+  }
+  const phase = t % 4000;
+  setShape('E_Close', !active.includes('E_Smile_L') && !active.includes('E_Stare') && phase < 160 ? Math.sin(phase / 160 * Math.PI) : 0);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
